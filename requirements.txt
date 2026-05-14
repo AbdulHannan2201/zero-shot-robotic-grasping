@@ -1,0 +1,8 @@
+pybullet
+torch
+torchvision
+git+https://github.com/openai/CLIP.git
+numpy
+Pillow
+opencv-python
+matplotlib

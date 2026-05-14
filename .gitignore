@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+logs/simulation_frames/
+logs/*.csv
+logs/*.png
+.env
