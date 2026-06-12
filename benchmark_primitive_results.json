@@ -1,0 +1,68 @@
+{
+  "date": "2026-06-12T19:30:41.399239",
+  "dataset": "Primitives",
+  "num_trials": 10,
+  "success_rate": 0.8,
+  "results": [
+    {
+      "trial": 0,
+      "command": "pick the blue sphere",
+      "success": true,
+      "num_objects": 4
+    },
+    {
+      "trial": 1,
+      "command": "pick the yellow cube",
+      "success": true,
+      "num_objects": 4
+    },
+    {
+      "trial": 2,
+      "command": "pick the blue cube",
+      "success": true,
+      "num_objects": 4
+    },
+    {
+      "trial": 3,
+      "command": "pick the green cube",
+      "success": false,
+      "num_objects": 4
+    },
+    {
+      "trial": 4,
+      "command": "pick the yellow cube",
+      "success": true,
+      "num_objects": 4
+    },
+    {
+      "trial": 5,
+      "command": "pick the orange cylinder",
+      "success": true,
+      "num_objects": 4
+    },
+    {
+      "trial": 6,
+      "command": "pick the blue sphere",
+      "success": true,
+      "num_objects": 4
+    },
+    {
+      "trial": 7,
+      "command": "pick the blue sphere",
+      "success": true,
+      "num_objects": 4
+    },
+    {
+      "trial": 8,
+      "command": "pick the orange cylinder",
+      "success": true,
+      "num_objects": 4
+    },
+    {
+      "trial": 9,
+      "command": "pick the yellow cylinder",
+      "success": false,
+      "num_objects": 4
+    }
+  ]
+}

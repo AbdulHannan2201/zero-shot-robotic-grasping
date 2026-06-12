@@ -1,0 +1,68 @@
+{
+  "date": "2026-06-12T19:30:14.142500",
+  "dataset": "YCB",
+  "num_trials": 10,
+  "success_rate": 0.6,
+  "results": [
+    {
+      "trial": 0,
+      "command": "pick the bleach cleanser",
+      "success": true,
+      "num_objects": 4
+    },
+    {
+      "trial": 1,
+      "command": "pick the master chef can",
+      "success": true,
+      "num_objects": 4
+    },
+    {
+      "trial": 2,
+      "command": "pick the bleach cleanser",
+      "success": true,
+      "num_objects": 4
+    },
+    {
+      "trial": 3,
+      "command": "pick the bleach cleanser",
+      "success": true,
+      "num_objects": 4
+    },
+    {
+      "trial": 4,
+      "command": "pick the rubiks cube",
+      "success": false,
+      "num_objects": 4
+    },
+    {
+      "trial": 5,
+      "command": "pick the bleach cleanser",
+      "success": false,
+      "num_objects": 4
+    },
+    {
+      "trial": 6,
+      "command": "pick the tuna fish can",
+      "success": false,
+      "num_objects": 4
+    },
+    {
+      "trial": 7,
+      "command": "pick the wood block",
+      "success": true,
+      "num_objects": 4
+    },
+    {
+      "trial": 8,
+      "command": "pick the gelatin box",
+      "success": false,
+      "num_objects": 4
+    },
+    {
+      "trial": 9,
+      "command": "pick the cracker box",
+      "success": true,
+      "num_objects": 4
+    }
+  ]
+}

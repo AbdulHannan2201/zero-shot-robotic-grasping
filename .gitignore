@@ -4,3 +4,5 @@ logs/simulation_frames/
 logs/*.csv
 logs/*.png
 .env
+ycb_assets/
+scratch/

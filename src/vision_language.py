@@ -54,13 +54,22 @@ class CLIPObjectLocalizer:
     
     def segmentation_based_search(self, image: np.ndarray,
                                   seg_mask: np.ndarray,
-                                  text_query: str) -> Tuple[Tuple[int, int, int, int], float]:
+                                  text_query: str) -> Tuple[Tuple[int, int, int, int], float, int]:
         """
         Find object location by extracting exact bounding boxes from the PyBullet segmentation mask
         and then scoring them with CLIP.
         """
+        # Clean text query: e.g., "pick the master chef can" -> "a photo of a master chef can"
+        clean_query = text_query.lower()
+        for prefix in ["pick the ", "pick a ", "pick ", "grasp the ", "grasp a ", "grasp "]:
+            if clean_query.startswith(prefix):
+                clean_query = clean_query[len(prefix):]
+                break
+        
+        prompt = f"a photo of a {clean_query}"
+        
         # Encode text query once
-        text_features = self.encode_text(text_query)
+        text_features = self.encode_text(prompt)
         
         # In PyBullet, body IDs >= 3 are spawned objects (0=plane, 1=table, 2=robot)
         unique_ids = np.unique(seg_mask)
@@ -68,6 +77,7 @@ class CLIPObjectLocalizer:
         
         best_bbox = None
         best_score = -1
+        best_obj_id = -1
         
         for obj_id in object_ids:
             # Extract the precise mask for this object
@@ -97,14 +107,16 @@ class CLIPObjectLocalizer:
             if score > best_score:
                 best_score = score
                 best_bbox = bbox
+                best_obj_id = obj_id
         
         # Fallback if no objects found in segmentation mask
         if best_bbox is None:
             height, width = image.shape[:2]
             best_bbox = (width//4, height//4, 3*width//4, 3*height//4)
             best_score = 0.0
+            best_obj_id = -1
             
-        return best_bbox, best_score
+        return best_bbox, best_score, best_obj_id
     
     def visualize_detection(self, image: np.ndarray,
                            bbox: Tuple[int, int, int, int],

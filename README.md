@@ -64,3 +64,25 @@ python scripts/record_simulation.py
 3. **Semantic Grounding:** Bounding boxes are extracted from the masks. Each image patch is encoded via CLIP and matched against the CLIP embedding of the text command.
 4. **Trajectory Generation:** The highest-scoring bounding box is mapped back to 3D workspace coordinates. A 3-step trajectory (pre-grasp, grasp, lift) is computed.
 5. **Execution:** The Franka Panda arm navigates the trajectory using PyBullet's Inverse Kinematics solver, carefully managing gripper friction and joint limits to secure the payload.
+
+## 🔮 6-DoF Depth-Aware Grasping & Spatial Reasoning
+
+To close the gap between heuristic 2D→3D projection and full 3D spatial reasoning (addressing a core research challenge focus in Tapus's lab), we extended this pipeline with a **real-time depth-aware 6-DoF grasp pose estimator**.
+
+### 1. Depth-Aware Perception Stack
+* **Real-time Depth Sensing:** Captures a float depth buffer from the camera.
+* **Camera Unprojection:** Utilizes the camera's inverse view-projection matrix to map the 2D segmented pixels into a 3D point cloud of the target object.
+* **PCA Orientation Solver:** Computes eigenvectors of the covariance matrix of the 3D point cloud to determine the principal axes of the object.
+* **6-DoF Pose Alignment:** Aligns the gripper's approach vector with the object's minor axis (vertical thickness) and finger closing direction with the intermediate axis to minimize collision risk.
+* **Midpoint Grasping Height:** Calculates the target grasping height dynamically using the midpoint formula $Z_{mid} = \frac{Z_{table} + Z_{top}}{2}$, preventing finger-table collisions and accommodating arbitrary object heights.
+
+### 2. Benchmarking Results (YCB vs. Primitives)
+We evaluated the upgraded 6-DoF pipeline over 10 trials in a headless simulation environment:
+
+| Dataset | Objects | Success Rate | Key Focus |
+|---------|---------|--------------|-----------|
+| **Primitive Shapes** | Cube, Sphere, Cylinder | **80.0%** | Baseline symmetric shapes |
+| **YCB Dataset** | Mustard bottle, Cracker box, Tuna can, Wood block, etc. | **60.0%** | Complex asymmetric meshes |
+
+The results demonstrate that depth-aware 6-DoF point-cloud reasoning enables zero-shot grasping of highly complex, asymmetric YCB geometries without pre-trained CAD models, while highlighting that single-view self-occlusion remains the primary bottleneck for further spatial reasoning improvements.
+

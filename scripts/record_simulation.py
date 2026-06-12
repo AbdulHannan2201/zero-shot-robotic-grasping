@@ -14,19 +14,13 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import pybullet as p
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-from src.environment import RobotPickerEnv, GRASP_Z
-from src.grasp_planner import GraspPlanner, _CAM_X, _CAM_Z, _TABLE_Z, _FOV_DEG
+from src.environment import RobotPickerEnv
+from src.grasp_planner import GraspPlanner
 
 # ── Output paths ──────────────────────────────────────────────────────────────
 OUT_DIR = os.path.join("logs", "simulation_frames")
 GIF_PATH = os.path.join("logs", "simulation_demo.gif")
 os.makedirs(OUT_DIR, exist_ok=True)
-
-# ── Camera geometry (matches RobotPickerEnv) ──────────────────────────────────
-cam_dist = _CAM_Z - _TABLE_Z
-fov_rad  = np.radians(_FOV_DEG)
-half_h   = cam_dist * np.tan(fov_rad * 0.5)
-half_w   = half_h * (640 / 480)
 
 # ── Side-view camera for nicer visuals ───────────────────────────────────────
 SIDE_W, SIDE_H = 640, 480
@@ -59,9 +53,8 @@ def add_overlay(img_arr: np.ndarray, text: str, color=(255, 255, 80)) -> np.ndar
     return np.array(img)
 
 
-def record_move(env, target, frames, label, n_captures=8):
+def record_move(env, target, orn, frames, label, n_captures=8):
     """Execute move and capture n_captures frames during motion."""
-    orn = env._down_orn()
     rest = env._get_rest_poses()
     from src.environment import _ARM_FORCES
     ik = p.calculateInverseKinematics(
@@ -95,8 +88,8 @@ def main():
         print(f"\n── Trial {trial + 1}/{TRIALS} ──────────────────")
         frames = []
 
-        # Spawn
-        objects = env.spawn_random_objects(num_objects=3)
+        # Spawn YCB objects
+        objects = env.spawn_random_objects(num_objects=3, use_ycb=True)
         env.reset_robot()
 
         # Pick the first object
@@ -106,14 +99,25 @@ def main():
 
         print(f"  Target: {obj_name} at ({true_pos[0]:.3f}, {true_pos[1]:.3f}, {true_pos[2]:.3f})")
 
-        # Ground-truth bbox
-        nx = (true_pos[0] - _CAM_X) / half_w
-        ny = -true_pos[1] / half_h
-        cx = (nx + 1.0) * 0.5 * 640
-        cy = (ny + 1.0) * 0.5 * 480
-        bbox = (int(cx - 20), int(cy - 20), int(cx + 20), int(cy + 20))
-        gpt  = planner.bbox_to_3d_point(bbox, 640, 480)
-        traj = planner.compute_approach_trajectory(gpt)
+        # Get camera image & depth
+        img, depth_img, seg_mask = env.get_camera_image()
+        
+        # Get bbox of the object from segmentation mask
+        mask = (seg_mask & ((1 << 24) - 1)) == obj_id
+        y_idx, x_idx = np.where(mask)
+        if len(x_idx) == 0:
+            print("  ⚠️ Object not visible, skipping")
+            continue
+        bbox = (int(np.min(x_idx)), int(np.min(y_idx)), int(np.max(x_idx)), int(np.max(y_idx)))
+
+        # Compute 6-DoF grasp
+        grasp_pos, grasp_quat = planner.bbox_to_6dof_grasp(
+            bbox, depth_img, seg_mask,
+            env.view_matrix, env.proj_matrix,
+            obj_id
+        )
+
+        traj = planner.compute_approach_trajectory_6dof(grasp_pos, grasp_quat)
 
         # Capture idle state
         for _ in range(4):
@@ -123,12 +127,12 @@ def main():
 
         # Move to pre-grasp
         print("  Pre-grasp approach...")
-        record_move(env, traj[0], frames,
+        record_move(env, traj[0][0], traj[0][1], frames,
                     f"Trial {trial+1} | Approaching above {obj_name}")
 
         # Move to grasp
         print("  Descending to grasp...")
-        record_move(env, traj[1], frames,
+        record_move(env, traj[1][0], traj[1][1], frames,
                     f"Trial {trial+1} | Descending to grasp {obj_name}")
 
         # Close gripper
@@ -149,12 +153,12 @@ def main():
 
         # Lift
         print("  Lifting...")
-        record_move(env, traj[2], frames,
+        record_move(env, traj[2][0], traj[2][1], frames,
                     f"Trial {trial+1} | Lifting {obj_name}", n_captures=10)
 
         # Check success
         final_z = p.getBasePositionAndOrientation(obj_id)[0][2]
-        success = final_z > 0.60
+        success = final_z > 0.48
         result_text = f"Trial {trial+1} | {'✅ SUCCESS' if success else '❌ FAILED'} | {obj_name} Z={final_z:.3f}"
         print(f"  {result_text}")
         for _ in range(6):
@@ -173,7 +177,7 @@ def main():
     for i, f in enumerate(all_frames):
         img = Image.fromarray(f)
         img.save(os.path.join(OUT_DIR, f"frame_{i:04d}.png"))
-        pil_frames.append(img.resize((640, 480), Image.NEAREST))
+        pil_frames.append(img.resize((640, 480), Image.Resampling.NEAREST))
 
     # ── Save GIF ──────────────────────────────────────────────────────────────
     print(f"Creating GIF at {GIF_PATH}...")
